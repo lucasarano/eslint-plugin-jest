@@ -1,3 +1,4 @@
+import { AST_NODE_TYPES } from '@typescript-eslint/utils';
 import {
   type ParsedExpectFnCall,
   createRule,
@@ -31,8 +32,9 @@ const isSnapshotMatcherWithoutHint = (expectFnCall: ParsedExpectFnCall) => {
 
   // the first argument to `toMatchSnapshot` can be _either_ a snapshot hint or
   // an object with asymmetric matchers, so we can't just assume that the first
-  // argument is a hint when it's by itself.
-  return !isStringNode(arg);
+  // argument is a hint when it's by itself, unless it is a string or template
+  // literal (which is always a string, even when it has expressions in it).
+  return !isStringNode(arg) && arg.type !== AST_NODE_TYPES.TemplateLiteral;
 };
 
 const messages = {
