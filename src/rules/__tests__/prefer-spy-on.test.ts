@@ -19,6 +19,18 @@ ruleTester.run('prefer-spy-on', rule, {
     'const mockObj = { mock: jest.fn() }',
     'mockObj = { mock: jest.fn() }',
     'window[`${name}`] = jest[`fn${expression}`]()',
+    {
+      code: 'window.fetch ??= jest.fn()',
+      parserOptions: { ecmaVersion: 2021 },
+    },
+    {
+      code: 'Date.now ||= jest.fn(() => 10)',
+      parserOptions: { ecmaVersion: 2021 },
+    },
+    {
+      code: "obj['method'] &&= jest.fn().mockReturnValue(1)",
+      parserOptions: { ecmaVersion: 2021 },
+    },
   ],
   invalid: [
     {

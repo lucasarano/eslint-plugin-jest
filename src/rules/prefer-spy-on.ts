@@ -83,7 +83,12 @@ export default createRule({
       AssignmentExpression(node) {
         const { left, right } = node;
 
-        if (left.type !== AST_NODE_TYPES.MemberExpression) {
+        // `jest.spyOn` needs an existing method and always replaces it, so it
+        // can't stand in for conditional assignments like `??=` or `||=`
+        if (
+          node.operator !== '=' ||
+          left.type !== AST_NODE_TYPES.MemberExpression
+        ) {
           return;
         }
 
