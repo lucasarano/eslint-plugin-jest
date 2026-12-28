@@ -2,14 +2,6 @@ import { AST_NODE_TYPES, ESLintUtils } from '@typescript-eslint/utils';
 import type ts from 'typescript';
 import { createRule, getAccessorValue, parseJestFnCall } from './utils';
 
-const canBe = (firstArgumentType: ts.Type, flag: ts.TypeFlags) => {
-  if (firstArgumentType.isUnion()) {
-    return firstArgumentType.types.some(typ => typ.flags & flag);
-  }
-
-  return firstArgumentType.flags & flag;
-};
-
 export type MessageIds = 'unnecessaryAssertion' | 'noStrictNullCheck';
 
 export type Options = [];
@@ -53,6 +45,23 @@ export default createRule<Options, MessageIds>({
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { TypeFlags } = require('typescript') as typeof ts;
 
+    const checker = services.program.getTypeChecker();
+
+    const canBe = (type: ts.Type, flag: ts.TypeFlags): boolean => {
+      if (type.isUnion()) {
+        return type.types.some(typ => canBe(typ, flag));
+      }
+
+      // a generic type like `T` can be anything that its constraint allows
+      if (type.flags & TypeFlags.InstantiableNonPrimitive) {
+        const constraint = checker.getBaseConstraintOfType(type);
+
+        return !constraint || canBe(constraint, flag);
+      }
+
+      return (type.flags & flag) !== 0;
+    };
+
     return {
       CallExpression(node) {
         const jestFnCall = parseJestFnCall(node, context);
@@ -89,7 +98,7 @@ export default createRule<Options, MessageIds>({
             ? TypeFlags.NumberLike
             : matcherName === 'toBeNull'
               ? TypeFlags.Null
-              : TypeFlags.Undefined;
+              : TypeFlags.Undefined | TypeFlags.Void;
 
         if (canBe(services.getTypeAtLocation(argument), desiredType)) {
           return;

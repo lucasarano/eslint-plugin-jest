@@ -115,6 +115,27 @@ const generateValidCases = (
       expect(mx('hello')).${matcher}();
       expect(mx('world')).not.${matcher}();
     `,
+    dedent`
+      function check<T>(value: T) {
+        expect(value).${matcher}();
+        expect(value).not.${matcher}();
+      }
+    `,
+    dedent`
+      function check<T extends string | ${thing}>(value: T) {
+        expect(value).${matcher}();
+        expect(value).not.${matcher}();
+      }
+    `,
+    dedent`
+      function check<T extends { a: string | ${thing} }, K extends 'a'>(
+        value: T,
+        key: K,
+      ) {
+        expect(value[key]).${matcher}();
+        expect(value[key]).not.${matcher}();
+      }
+    `,
     `expect(${thing}).not.${matcher}()`,
     `expect("hello" as ${thing}).${matcher}();`,
     dedent`
@@ -477,6 +498,44 @@ const generateInvalidCases = (
 
     {
       code: dedent`
+        function check<T extends string>(value: T) {
+          expect(value).${matcher}();
+          expect(value).not.${matcher}();
+        }
+      `,
+      errors: [
+        {
+          messageId: 'unnecessaryAssertion',
+          data: { thing },
+          line: 2,
+        },
+        {
+          messageId: 'unnecessaryAssertion',
+          data: { thing },
+          line: 3,
+        },
+      ],
+    },
+    {
+      code: dedent`
+        function check<T extends { a: string }, K extends 'a'>(
+          value: T,
+          key: K,
+        ) {
+          expect(value[key]).${matcher}();
+        }
+      `,
+      errors: [
+        {
+          messageId: 'unnecessaryAssertion',
+          data: { thing },
+          line: 5,
+        },
+      ],
+    },
+
+    {
+      code: dedent`
         declare function mx(): string | ${thing};
 
         expect(mx()!).${matcher}();
@@ -526,18 +585,62 @@ const generateInvalidCases = (
 
 ruleTester.run('no-unnecessary-assertion (toBeNull)', requireRule(false), {
   valid: withFixtureFilename(generateValidCases('toBeNull', 'null')),
-  invalid: withFixtureFilename(generateInvalidCases('toBeNull', 'null')),
+  invalid: withFixtureFilename([
+    ...generateInvalidCases('toBeNull', 'null'),
+    {
+      code: dedent`
+        declare function mx(): void;
+
+        expect(mx()).toBeNull();
+      `,
+      errors: [
+        {
+          messageId: 'unnecessaryAssertion',
+          data: { thing: 'null' },
+          line: 3,
+        },
+      ],
+    },
+  ]),
 });
 
 ruleTester.run('no-unnecessary-assertion (toBeDefined)', requireRule(false), {
-  valid: withFixtureFilename(generateValidCases('toBeDefined', 'undefined')),
+  valid: withFixtureFilename([
+    ...generateValidCases('toBeDefined', 'undefined'),
+    dedent`
+      declare function mx(): void;
+
+      expect(mx()).toBeDefined();
+      expect(mx()).not.toBeDefined();
+    `,
+    dedent`
+      declare function mx(): string | void;
+
+      expect(mx()).toBeDefined();
+      expect(mx()).not.toBeDefined();
+    `,
+  ]),
   invalid: withFixtureFilename(
     generateInvalidCases('toBeDefined', 'undefined'),
   ),
 });
 
 ruleTester.run('no-unnecessary-assertion (toBeUndefined)', requireRule(false), {
-  valid: withFixtureFilename(generateValidCases('toBeUndefined', 'undefined')),
+  valid: withFixtureFilename([
+    ...generateValidCases('toBeUndefined', 'undefined'),
+    dedent`
+      declare function mx(): void;
+
+      expect(mx()).toBeUndefined();
+      expect(mx()).not.toBeUndefined();
+    `,
+    dedent`
+      declare function mx(): string | void;
+
+      expect(mx()).toBeUndefined();
+      expect(mx()).not.toBeUndefined();
+    `,
+  ]),
   invalid: withFixtureFilename(
     generateInvalidCases('toBeUndefined', 'undefined'),
   ),
@@ -600,6 +703,18 @@ ruleTester.run('no-unnecessary-assertion (toBeNaN)', requireRule(false), {
 
       expect(mx('hello')).toBeNaN();
       expect(mx('world')).not.toBeNaN();
+    `,
+    dedent`
+      function check<T>(value: T) {
+        expect(value).toBeNaN();
+        expect(value).not.toBeNaN();
+      }
+    `,
+    dedent`
+      function check<T extends string | number>(value: T) {
+        expect(value).toBeNaN();
+        expect(value).not.toBeNaN();
+      }
     `,
     `expect("hello" as number).toBeNaN();`,
   ]),
@@ -802,6 +917,26 @@ ruleTester.run('no-unnecessary-assertion (toBeNaN)', requireRule(false), {
           messageId: 'unnecessaryAssertion',
           data: { thing: 'a number' },
           line: 7,
+        },
+      ],
+    },
+    {
+      code: dedent`
+        function check<T extends string>(value: T) {
+          expect(value).toBeNaN();
+          expect(value).not.toBeNaN();
+        }
+      `,
+      errors: [
+        {
+          messageId: 'unnecessaryAssertion',
+          data: { thing: 'a number' },
+          line: 2,
+        },
+        {
+          messageId: 'unnecessaryAssertion',
+          data: { thing: 'a number' },
+          line: 3,
         },
       ],
     },
