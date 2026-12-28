@@ -56,8 +56,8 @@ export default createRule<[('always' | 'multi')?], keyof typeof messages>({
   },
   defaultOptions: ['multi'],
   create(context, [mode]) {
-    const snapshotMatchers: ParsedExpectFnCall[] = [];
-    const depths: number[] = [];
+    let snapshotMatchers: ParsedExpectFnCall[] = [];
+    const depths: Array<[number, ParsedExpectFnCall[]]> = [];
     let expressionDepth = 0;
 
     const reportSnapshotMatchersWithoutHints = () => {
@@ -97,6 +97,8 @@ export default createRule<[('always' | 'multi')?], keyof typeof messages>({
         enterExpression();
         exitExpression();
       },
+      FunctionDeclaration: enterExpression,
+      'FunctionDeclaration:exit': exitExpression,
       FunctionExpression: enterExpression,
       'FunctionExpression:exit': exitExpression,
       ArrowFunctionExpression: enterExpression,
@@ -104,7 +106,7 @@ export default createRule<[('always' | 'multi')?], keyof typeof messages>({
       'CallExpression:exit'(node) {
         if (isTypeOfJestFnCall(node, context, ['describe', 'test'])) {
           /* istanbul ignore next */
-          expressionDepth = depths.pop() ?? 0;
+          [expressionDepth, snapshotMatchers] = depths.pop() ?? [0, []];
         }
       },
       CallExpression(node) {
@@ -112,8 +114,9 @@ export default createRule<[('always' | 'multi')?], keyof typeof messages>({
 
         if (jestFnCall?.type !== 'expect') {
           if (jestFnCall?.type === 'describe' || jestFnCall?.type === 'test') {
-            depths.push(expressionDepth);
+            depths.push([expressionDepth, snapshotMatchers]);
             expressionDepth = 0;
+            snapshotMatchers = [];
           }
 
           return;

@@ -411,6 +411,44 @@ ruleTester.run('prefer-snapshot-hint (multi)', rule, {
       `,
       options: ['multi'],
     },
+    {
+      code: dedent`
+        function myReusableTestBody(value) {
+          expect(value).toMatchSnapshot();
+        }
+
+        expect(1).toMatchSnapshot();
+      `,
+      options: ['multi'],
+    },
+    {
+      code: dedent`
+        describe('my tests', () => {
+          const myReusableTestBody = value => {
+            expect(value).toMatchSnapshot();
+          };
+
+          it('is true', () => {
+            expect(1).toMatchSnapshot();
+          });
+        });
+      `,
+      options: ['multi'],
+    },
+    {
+      code: dedent`
+        describe('my tests', () => {
+          function myReusableTestBody(value) {
+            expect(value).toMatchSnapshot();
+          }
+
+          it('is true', () => {
+            expect(1).toMatchSnapshot();
+          });
+        });
+      `,
+      options: ['multi'],
+    },
   ],
   invalid: [
     {
@@ -928,6 +966,31 @@ ruleTester.run('prefer-snapshot-hint (multi)', rule, {
           messageId: 'missingHint',
           column: 11,
           line: 6,
+        },
+      ],
+    },
+    {
+      code: dedent`
+        function myReusableTestBody(value) {
+          expect(value).toMatchSnapshot();
+          expect(value).toThrowErrorMatchingSnapshot();
+        }
+
+        it('my test', () => {
+          expect(1).toMatchSnapshot();
+        });
+      `,
+      options: ['multi'],
+      errors: [
+        {
+          messageId: 'missingHint',
+          column: 17,
+          line: 2,
+        },
+        {
+          messageId: 'missingHint',
+          column: 17,
+          line: 3,
         },
       ],
     },
