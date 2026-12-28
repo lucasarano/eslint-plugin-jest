@@ -884,5 +884,77 @@ new RuleTester({
         },
       ],
     },
+    {
+      code: dedent`
+        import { type Mock, jest } from '@jest/globals';
+        test("foo", () => {
+          expect(true).toBeDefined();
+        })
+      `,
+      output: dedent`
+        import { expect, jest, test, type Mock } from '@jest/globals';
+        test("foo", () => {
+          expect(true).toBeDefined();
+        })
+      `,
+      parserOptions: { sourceType: 'module' },
+      errors: [
+        {
+          endColumn: 5,
+          column: 1,
+          line: 2,
+          messageId: 'preferImportingJestGlobal',
+        },
+      ],
+    },
+    {
+      code: dedent`
+        import type { Mock } from '@jest/globals';
+        test("foo", () => {
+          expect(true).toBeDefined();
+        })
+      `,
+      output: dedent`
+        import { expect, test } from '@jest/globals';
+        import type { Mock } from '@jest/globals';
+        test("foo", () => {
+          expect(true).toBeDefined();
+        })
+      `,
+      parserOptions: { sourceType: 'module' },
+      errors: [
+        {
+          endColumn: 5,
+          column: 1,
+          line: 2,
+          messageId: 'preferImportingJestGlobal',
+        },
+      ],
+    },
+    {
+      code: dedent`
+        import type { Mock } from '@jest/globals';
+        import { describe } from '@jest/globals';
+        describe("suite", () => {
+          test("foo");
+        })
+      `,
+      output: dedent`
+        import type { Mock } from '@jest/globals';
+        import { describe, test } from '@jest/globals';
+        describe("suite", () => {
+          test("foo");
+        })
+      `,
+      parserOptions: { sourceType: 'module' },
+      errors: [
+        {
+          endColumn: 7,
+          column: 3,
+          line: 4,
+          messageId: 'preferImportingJestGlobal',
+        },
+      ],
+    },
   ],
 });

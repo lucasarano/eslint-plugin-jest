@@ -110,7 +110,8 @@ export default createRule({
             const importNode = sourceCode.ast.body.find(
               node =>
                 node.type === AST_NODE_TYPES.ImportDeclaration &&
-                node.source.value === '@jest/globals',
+                node.source.value === '@jest/globals' &&
+                node.importKind !== 'type',
             );
 
             if (importNode?.type === AST_NODE_TYPES.ImportDeclaration) {
@@ -126,6 +127,10 @@ export default createRule({
 
                   if ('value' in specifier.imported) {
                     importName = `'${specifier.imported.value}'${importName}`;
+                  }
+
+                  if (specifier.importKind === 'type') {
+                    importName = `type ${importName}`;
                   }
 
                   functionsToImport.add(importName);
