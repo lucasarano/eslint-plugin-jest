@@ -345,6 +345,17 @@ const isValueAwaitedOrReturned = (
     ) {
       return true;
     }
+
+    // the `try` block is always entered and the `finally` block always runs,
+    // unlike the `catch` block which only runs if something throws
+    if (
+      node.type === AST_NODE_TYPES.TryStatement &&
+      (isValueAwaitedOrReturned(identifier, node.block.body, context) ||
+        (node.finalizer &&
+          isValueAwaitedOrReturned(identifier, node.finalizer.body, context)))
+    ) {
+      return true;
+    }
   }
 
   return false;

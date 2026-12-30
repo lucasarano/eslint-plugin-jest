@@ -1205,6 +1205,45 @@ ruleTester.run('valid-expect-in-promise', rule, {
           expect(data).toEqual('foo');
         });
 
+        try {
+          await somePromise;
+        } finally {
+          cleanup();
+        }
+      });
+    `,
+    dedent`
+      test('promise test', function () {
+        const somePromise = getPromise().then((data) => {
+          expect(data).toEqual('foo');
+        });
+
+        try {
+          return somePromise;
+        } catch (error) {
+          console.error(error);
+        }
+      });
+    `,
+    dedent`
+      test('promise test', async function () {
+        const somePromise = getPromise().then((data) => {
+          expect(data).toEqual('foo');
+        });
+
+        try {
+          doSomething();
+        } finally {
+          await somePromise;
+        }
+      });
+    `,
+    dedent`
+      test('promise test', async function () {
+        const somePromise = getPromise().then((data) => {
+          expect(data).toEqual('foo');
+        });
+
         await Promise.all([somePromise]);
       });
     `,
@@ -2446,6 +2485,50 @@ ruleTester.run('valid-expect-in-promise', rule, {
         },
       ],
       settings: { jest: { globalAliases: { xit: ['promiseThatThis'] } } },
+    },
+    {
+      code: dedent`
+        test('promise test', async function () {
+          const somePromise = getPromise().then((data) => {
+            expect(data).toEqual('foo');
+          });
+
+          try {
+            doSomething();
+          } catch (error) {
+            await somePromise;
+          }
+        });
+      `,
+      errors: [
+        {
+          messageId: 'expectInFloatingPromise',
+          line: 2,
+          column: 9,
+        },
+      ],
+    },
+    {
+      code: dedent`
+        test('promise test', async function () {
+          const somePromise = getPromise().then((data) => {
+            expect(data).toEqual('foo');
+          });
+
+          try {
+            await anotherPromise;
+          } finally {
+            cleanup();
+          }
+        });
+      `,
+      errors: [
+        {
+          messageId: 'expectInFloatingPromise',
+          line: 2,
+          column: 9,
+        },
+      ],
     },
   ],
 });
