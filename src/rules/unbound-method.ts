@@ -95,11 +95,19 @@ export default createRule<Options, MessageIds>({
     return {
       ...baseSelectors,
       MemberExpression(node: TSESTree.MemberExpression): void {
-        // if we're in an optional chain, use the chain's parent
-        const parent =
-          node.parent.type === AST_NODE_TYPES.ChainExpression
-            ? node.parent.parent
-            : node.parent;
+        let { parent } = node;
+
+        // optional chains and type casts don't change the value at runtime,
+        // so we want to check whatever is using them
+        while (
+          parent.type === AST_NODE_TYPES.ChainExpression ||
+          parent.type === AST_NODE_TYPES.TSAsExpression ||
+          parent.type === AST_NODE_TYPES.TSNonNullExpression ||
+          parent.type === AST_NODE_TYPES.TSSatisfiesExpression ||
+          parent.type === AST_NODE_TYPES.TSTypeAssertion
+        ) {
+          parent = parent.parent;
+        }
 
         if (isArgumentToJestMocked(parent)) {
           return;

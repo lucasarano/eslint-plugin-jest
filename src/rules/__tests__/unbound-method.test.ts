@@ -83,6 +83,16 @@ const validTestCases: string[] = [
     'const result = jest.mocked(service.method, true);',
     'jest.mocked(service.method, { shallow: true });',
   ].map(code => [ServiceClassAndMethodCode, code].join('\n')),
+  // type casts and non-null assertions don't exist at runtime
+  ...[
+    'expect(service.method as jest.Mock).toHaveBeenCalled();',
+    'expect(<jest.Mock>service.method).toHaveBeenCalled();',
+    'expect(service.method!).toHaveBeenCalled();',
+    'expect(service.method satisfies unknown).toHaveBeenCalled();',
+    'expect(service?.method as jest.Mock).toHaveBeenCalled();',
+    'expect(service.method! as unknown as jest.Mock).toHaveBeenCalled();',
+    'jest.mocked(service.method as () => void).mockReturnValue();',
+  ].map(code => [ServiceClassAndMethodCode, code].join('\n')),
 ];
 
 const invalidTestCases: Array<TSESLint.InvalidTestCase<MessageIds, Options>> = [
@@ -159,6 +169,32 @@ const invalidTestCases: Array<TSESLint.InvalidTestCase<MessageIds, Options>> = [
       },
     ],
   })),
+  {
+    code: dedent`
+      ${ConsoleClassAndVariableCode}
+
+      expect(console.log as () => void).toThrow();
+    `,
+    errors: [
+      {
+        line: 9,
+        messageId: 'unboundWithoutThisAnnotation',
+      },
+    ],
+  },
+  {
+    code: dedent`
+      ${ServiceClassAndMethodCode}
+
+      Promise.resolve().then(service.method as () => void);
+    `,
+    errors: [
+      {
+        line: 7,
+        messageId: 'unboundWithoutThisAnnotation',
+      },
+    ],
+  },
   // Ensure that accessing .mock on non-jest.mocked() results still reports errors
   // Note: These cases might not report errors if the base rule doesn't consider
   // property access as unbound method access, so we'll remove them for now
