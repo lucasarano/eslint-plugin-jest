@@ -1,4 +1,5 @@
 import { AST_NODE_TYPES, ESLintUtils } from '@typescript-eslint/utils';
+import type ts from 'typescript';
 import {
   createRule,
   getAccessorValue,
@@ -62,14 +63,16 @@ export default createRule<Options, MessageIds>({
         // `isBuiltinSymbolLike` only recognises the `Promise` declared in
         // TypeScript's default libraries, so optionally check for any thenable
         // (e.g. custom promise types in `noLib` environments, or polyfills)
-        const isPromiseLike =
-          isBuiltinSymbolLike(services.program, argumentType, 'Promise') ||
+        const isPromiseLikeType = (type: ts.Type) =>
+          isBuiltinSymbolLike(services.program, type, 'Promise') ||
           (checkThenables === true &&
             isThenableType(
               services.program,
               services.esTreeNodeToTSNodeMap.get(argument),
-              argumentType,
+              type,
             ));
+
+        const isPromiseLike = isPromiseLikeType(argumentType);
 
         const promiseModifier = jestFnCall.modifiers.find(
           nod => getAccessorValue(nod) !== 'not',
@@ -84,7 +87,15 @@ export default createRule<Options, MessageIds>({
           return;
         }
 
-        if (!isPromiseLike && promiseModifier) {
+        if (
+          !isPromiseLike &&
+          promiseModifier &&
+          // jest calls a function given to `resolves` or `rejects`, and uses
+          // the promise it returns
+          !argumentType
+            .getCallSignatures()
+            .some(signature => isPromiseLikeType(signature.getReturnType()))
+        ) {
           context.report({
             messageId: 'unneededRejectResolve',
             data: { modifier: getAccessorValue(promiseModifier) },

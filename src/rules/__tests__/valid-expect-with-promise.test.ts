@@ -85,12 +85,50 @@ ruleTester.run('valid-expect-with-promise', requireRule(false), {
     `,
     '<T extends Promise<unknown> = Promise<string>>(v: T) => expect(v).resolves.toThrow()',
     '<T = string>(v: T) => expect(v).toBe(1)',
+    // jest calls a function given to `resolves` or `rejects` and uses the
+    // promise it returns
+    dedent`
+      it('is correct', async () => {
+        await expect(async () => {
+          await Promise.resolve();
+
+          throw new Error('oh noes!');
+        }).rejects.toThrow('oh noes!');
+        await expect(() => Promise.resolve(1)).resolves.toBe(1);
+        await expect(async function () {
+          return 1;
+        }).resolves.not.toBe(2);
+      });
+    `,
+    dedent`
+      declare function fetchUser(): Promise<string>;
+
+      it('is correct', async () => {
+        await expect(fetchUser).resolves.toBe('user');
+      });
+    `,
+    // functions returning a promise are not promises themselves
+    dedent`
+      declare const fetchUser: () => Promise<string>;
+
+      expect(fetchUser).toHaveBeenCalled();
+    `,
     {
       code: dedent`
         ${customPromiseDeclaration}
 
         it('works', async () => {
           await expect(promised).resolves.toBe('value');
+        });
+      `,
+      options: [{ checkThenables: true }],
+    },
+    {
+      code: dedent`
+        ${customPromiseDeclaration}
+
+        it('works', async () => {
+          await expect(() => promised).resolves.toBe('value');
         });
       `,
       options: [{ checkThenables: true }],
@@ -332,6 +370,47 @@ ruleTester.run('valid-expect-with-promise', requireRule(false), {
           data: { modifier: 'resolves' },
           line: 2,
           column: 19,
+        },
+      ],
+    },
+    {
+      code: dedent`
+        it('works', async () => {
+          await expect(() => 1).resolves.toEqual(1);
+          await expect(() => {
+            throw new Error('oh noes!');
+          }).rejects.toThrow('oh noes!');
+        });
+      `,
+      errors: [
+        {
+          messageId: 'unneededRejectResolve',
+          data: { modifier: 'resolves' },
+          line: 2,
+          column: 25,
+        },
+        {
+          messageId: 'unneededRejectResolve',
+          data: { modifier: 'rejects' },
+          line: 5,
+          column: 6,
+        },
+      ],
+    },
+    {
+      code: dedent`
+        ${customPromiseDeclaration}
+
+        it('works', async () => {
+          await expect(() => promised).resolves.toBe('value');
+        });
+      `,
+      errors: [
+        {
+          messageId: 'unneededRejectResolve',
+          data: { modifier: 'resolves' },
+          line: 11,
+          column: 38,
         },
       ],
     },

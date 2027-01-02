@@ -23,8 +23,8 @@ When TypeScript is in use, it is possible to determine when `resolves` and
 This rule warns when:
 
 - an `expect` is given a promise-like value but without `resolves` or `rejects`
-- an `expect` is not given a promise-like value, but is used with `resolves` or
-  `rejects`
+- an `expect` is not given a promise-like value or a function that returns one,
+  but is used with `resolves` or `rejects`
 
 The following patterns are considered warnings:
 
@@ -40,6 +40,8 @@ The following patterns are not considered warnings:
 expect('hello world').toBe('hello sunshine');
 
 expect(new Promise(r => r(0))).rejects.toThrow('oh noes!');
+
+expect(() => new Promise(r => r(0))).rejects.toThrow('oh noes!');
 ```
 
 ## Options
